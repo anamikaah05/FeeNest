@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 # ============================================================
@@ -44,6 +44,10 @@ class OrganizationStatusUpdate(BaseModel):
     status: OrgStatus
 
 
+class OrganizationAdminPasswordReset(BaseModel):
+    new_password: str = Field(..., min_length=6)
+
+
 class OrganizationOut(BaseModel):
     id: uuid.UUID
     name: str
@@ -53,6 +57,7 @@ class OrganizationOut(BaseModel):
     phone: Optional[str]
     address: Optional[str]
     logo_url: Optional[str]
+    admin_email: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

@@ -4,16 +4,46 @@ import AppLayout from '@/components/layout/AppLayout';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
 import Spinner from '@/components/ui/Spinner';
-import { getOrganizationById } from '@/services/organizationService';
+import {
+  getOrganizationById,
+  resetOrganizationAdminPassword,
+} from '@/services/organizationService';
 import { ROUTES } from '@/constants/routes';
-import { ArrowLeft, Building2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
+import { ArrowLeft, Building2, Mail, Phone, MapPin, Calendar, KeyRound, UserCheck } from 'lucide-react';
 import { formatDate } from '@/utils/helpers';
 
 export default function OrganizationDetailPage() {
   const { id } = useParams();
   const [org, setOrg] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetting, setResetting] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState('');
+  const [resetError, setResetError] = useState('');
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setResetSuccess('');
+    setResetError('');
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters.');
+      return;
+    }
+    try {
+      setResetting(true);
+      await resetOrganizationAdminPassword(id, newPassword);
+      setResetSuccess('Organization admin password reset successfully.');
+      setNewPassword('');
+    } catch (err) {
+      setResetError(
+        err.response?.data?.detail || 'Failed to reset admin password.'
+      );
+    } finally {
+      setResetting(false);
+    }
+  };
 
   useEffect(() => {
     const fetchOrg = async () => {
@@ -103,6 +133,48 @@ export default function OrganizationDetailPage() {
               <Calendar className="w-4 h-4 text-gray-400" />
               <span>Created on {formatDate(org.created_at)}</span>
             </div>
+          </div>
+        </Card>
+
+        {/* Organization Admin & Password Reset */}
+        <Card
+          title="Organization Administrator"
+          subtitle="Admin login credentials and password reset"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100">
+              <UserCheck className="w-4 h-4 text-gray-400" />
+              <span className="font-medium">Admin Login Email:</span>
+              <span>{org.admin_email || 'No admin account found'}</span>
+            </div>
+
+            {resetSuccess && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 font-medium">
+                {resetSuccess}
+              </div>
+            )}
+            {resetError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 font-medium">
+                {resetError}
+              </div>
+            )}
+
+            <form onSubmit={handleResetPassword} className="flex flex-col sm:flex-row items-end gap-3">
+              <div className="w-full sm:flex-1">
+                <Input
+                  label="New Admin Password"
+                  type="password"
+                  placeholder="Enter new password (min 6 characters)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" variant="primary" loading={resetting}>
+                <KeyRound className="w-4 h-4 mr-1.5" />
+                Reset Password
+              </Button>
+            </form>
           </div>
         </Card>
       </div>

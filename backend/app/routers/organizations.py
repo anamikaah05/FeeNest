@@ -13,6 +13,7 @@ from app.dependencies import DBDep, PlatformAdminDep
 from app.models.organization import Organization
 from app.models.user import User, UserRole
 from app.schemas.organization import (
+    OrganizationAdminPasswordReset,
     OrganizationCreate,
     OrganizationListOut,
     OrganizationOut,
@@ -167,7 +168,53 @@ async def get_organization(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Organisation not found"
         )
-    return OrganizationOut.model_validate(org)
+    admin_result = await db.execute(
+        select(User.email)
+        .where(User.organization_id == org_id, User.role == UserRole.ORG_ADMIN)
+        .limit(1)
+    )
+    out = OrganizationOut.model_validate(org)
+    out.admin_email = admin_result.scalar_one_or_none()
+    return out
+
+
+@router.post(
+    "/{org_id}/reset-admin-password",
+    status_code=status.HTTP_200_OK,
+)
+async def reset_organization_admin_password(
+    org_id: uuid.UUID,
+    body: OrganizationAdminPasswordReset,
+    request: Request,
+    db: DBDep,
+    admin: PlatformAdminDep,
+) -> dict[str, str]:
+    """Reset the password for an organisation's admin user."""
+    admin_result = await db.execute(
+        select(User)
+        .where(User.organization_id == org_id, User.role == UserRole.ORG_ADMIN)
+        .limit(1)
+    )
+    org_admin = admin_result.scalar_one_or_none()
+    if org_admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization admin user not found",
+        )
+
+    org_admin.password_hash = hash_password(body.new_password)
+    await write_audit_log(
+        db,
+        user_id=admin.id,
+        organization_id=org_id,
+        action="reset_org_admin_password",
+        entity_type="user",
+        entity_id=str(org_admin.id),
+        new_value={"email": org_admin.email},
+        ip_address=request.client.host if request.client else None,
+    )
+    await db.commit()
+    return {"detail": "Organization admin password reset successfully"}
 
 
 # ---------------------------------------------------------------------------
