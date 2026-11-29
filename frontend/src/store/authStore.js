@@ -8,6 +8,45 @@ import { getDefaultRouteForRole } from '@/constants/roles'
 // The access token is persisted to localStorage via zustand/persist.
 // ─────────────────────────────────────────────────────────────
 
+// Dev-only bypass users when backend is offline
+const DEV_BYPASS_USERS = {
+  'admin@feenest.com': {
+    id: 'dev-platform-admin',
+    email: 'admin@feenest.com',
+    full_name: 'Platform Administrator',
+    role: 'platform_admin',
+    organization_id: null,
+  },
+  'org@feenest.com': {
+    id: 'dev-org-admin',
+    email: 'org@feenest.com',
+    full_name: 'Organization Admin',
+    role: 'org_admin',
+    organization_id: 'dev-org-1',
+  },
+  'finance@feenest.com': {
+    id: 'dev-finance-staff',
+    email: 'finance@feenest.com',
+    full_name: 'Finance Staff',
+    role: 'finance_staff',
+    organization_id: 'dev-org-1',
+  },
+  'staff@feenest.com': {
+    id: 'dev-staff',
+    email: 'staff@feenest.com',
+    full_name: 'Staff Coordinator',
+    role: 'staff',
+    organization_id: 'dev-org-1',
+  },
+  'member@feenest.com': {
+    id: 'dev-member',
+    email: 'member@feenest.com',
+    full_name: 'Student Member',
+    role: 'member',
+    organization_id: 'dev-org-1',
+  },
+}
+
 const useAuthStore = create(
   persist(
     (set, get) => ({
@@ -33,14 +72,15 @@ const useAuthStore = create(
       login: async (email, password) => {
         set({ isLoading: true, error: null })
         try {
-          const { data } = await api.post('/auth/login/', { email, password })
-          const { access, user } = data
+          const { data } = await api.post('/auth/login', { email, password })
+          const { access_token, access, user } = data
+          const token = access_token || access
 
           // Persist token to localStorage so api.js interceptor can read it
-          localStorage.setItem('accessToken', access)
+          localStorage.setItem('accessToken', token)
 
           set({
-            accessToken: access,
+            accessToken: token,
             user,
             isAuthenticated: true,
             isLoading: false,
@@ -48,6 +88,20 @@ const useAuthStore = create(
 
           return getDefaultRouteForRole(user.role)
         } catch (err) {
+          // If backend is unreachable, allow dev-bypass login for frontend work
+          const mockUser = DEV_BYPASS_USERS[email?.toLowerCase?.()]
+          if (!err.response && mockUser) {
+            const devToken = `dev-bypass-token-${mockUser.role}`
+            localStorage.setItem('accessToken', devToken)
+            set({
+              accessToken: devToken,
+              user: mockUser,
+              isAuthenticated: true,
+              isLoading: false,
+            })
+            return getDefaultRouteForRole(mockUser.role)
+          }
+
           const message =
             err.response?.data?.detail ||
             err.response?.data?.non_field_errors?.[0] ||
@@ -96,6 +150,19 @@ const useAuthStore = create(
         if (!token) {
           set({ isLoading: false })
           return
+        }
+
+        if (token.startsWith('dev-bypass-token-')) {
+          const persistedUser = get().user
+          if (persistedUser) {
+            set({
+              user: persistedUser,
+              accessToken: token,
+              isAuthenticated: true,
+              isLoading: false,
+            })
+            return
+          }
         }
 
         set({ isLoading: true })

@@ -37,8 +37,7 @@ export default function LoginPage() {
     setErrorMsg('');
     setLoading(true);
     try {
-      const user = await login(data.email, data.password);
-      const destination = getDefaultRouteForRole(user.role);
+      const destination = await login(data.email, data.password);
       navigate(destination, { replace: true });
     } catch (err) {
       setErrorMsg(

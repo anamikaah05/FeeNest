@@ -39,4 +39,11 @@ const branchService = {
   delete: (id) => api.delete(`/branches/${id}/`),
 }
 
+export const getBranches = (params) => branchService.list(params)
+export const getBranchById = (id) => branchService.get(id)
+export const createBranch = (payload) => branchService.create(payload)
+export const updateBranch = (id, payload) => branchService.update(id, payload)
+export const updateBranchStatus = (id, status) => branchService.update(id, { status })
+export const deleteBranch = (id) => branchService.delete(id)
+
 export default branchService

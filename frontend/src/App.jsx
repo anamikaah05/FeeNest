@@ -22,6 +22,7 @@ import OrgDashboard from '@/pages/org-admin/OrgDashboard';
 import BranchListPage from '@/pages/org-admin/BranchListPage';
 import UserListPage from '@/pages/org-admin/UserListPage';
 import UserCreatePage from '@/pages/org-admin/UserCreatePage';
+import UserDetailPage from '@/pages/org-admin/UserDetailPage';
 import MemberListPage from '@/pages/org-admin/MemberListPage';
 import MemberCreatePage from '@/pages/org-admin/MemberCreatePage';
 import MemberDetailPage from '@/pages/org-admin/MemberDetailPage';
@@ -120,6 +121,14 @@ export default function App() {
           }
         />
         <Route
+          path={ROUTES.ORG_USER_DETAIL}
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ORG_ADMIN]}>
+              <UserDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path={ROUTES.ORG_MEMBERS}
           element={
             <ProtectedRoute allowedRoles={[ROLES.ORG_ADMIN, ROLES.STAFF]}>
@@ -191,8 +200,23 @@ export default function App() {
         />
 
         {/* Catch-all Fallback */}
-        <Route path="*" element={<Navigate to={ROUTES.LOGIN} replace />} />
+        <Route path="*" element={<NotFoundFallback />} />
       </Routes>
     </BrowserRouter>
   );
+}
+
+function NotFoundFallback() {
+  const { isAuthenticated, user } = useAuthStore();
+  if (isAuthenticated && user?.role) {
+    const roleDashboards = {
+      platform_admin: ROUTES.PLATFORM_DASHBOARD,
+      org_admin: ROUTES.ORG_DASHBOARD,
+      finance_staff: ROUTES.FINANCE_DASHBOARD,
+      staff: ROUTES.STAFF_DASHBOARD,
+      member: ROUTES.MEMBER_PORTAL,
+    };
+    return <Navigate to={roleDashboards[user.role] || ROUTES.LOGIN} replace />;
+  }
+  return <Navigate to={ROUTES.LOGIN} replace />;
 }

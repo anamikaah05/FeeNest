@@ -19,6 +19,7 @@ export const ROUTES = {
   ORG_BRANCHES:     '/org/branches',
   ORG_USERS:        '/org/users',
   ORG_USERS_NEW:    '/org/users/new',
+  ORG_USER_DETAIL:  '/org/users/:id',
   ORG_MEMBERS:      '/org/members',
   ORG_MEMBERS_NEW:  '/org/members/new',
   ORG_MEMBER_DETAIL:'/org/members/:id',
