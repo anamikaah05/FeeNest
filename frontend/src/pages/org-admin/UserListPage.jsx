@@ -75,26 +75,33 @@ export default function UserListPage() {
       key: 'actions',
       header: 'Actions',
       render: (row) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => toggleStatus(row)}
-          className={
-            row.is_active
-              ? 'text-red-600 hover:text-red-700'
-              : 'text-emerald-600 hover:text-emerald-700'
-          }
-        >
-          {row.is_active ? (
-            <>
-              <Ban className="w-4 h-4 mr-1" /> Deactivate
-            </>
-          ) : (
-            <>
-              <CheckCircle className="w-4 h-4 mr-1" /> Activate
-            </>
-          )}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link to={`/org/users/${row.id}`}>
+            <Button variant="ghost" size="sm">
+              View
+            </Button>
+          </Link>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => toggleStatus(row)}
+            className={
+              row.is_active
+                ? 'text-red-600 hover:text-red-700'
+                : 'text-emerald-600 hover:text-emerald-700'
+            }
+          >
+            {row.is_active ? (
+              <>
+                <Ban className="w-4 h-4 mr-1" /> Deactivate
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-4 h-4 mr-1" /> Activate
+              </>
+            )}
+          </Button>
+        </div>
       ),
     },
   ];

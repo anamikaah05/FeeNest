@@ -55,4 +55,14 @@ const groupService = {
     api.delete(`/groups/${groupId}/members/${memberId}/`),
 }
 
+export const getGroups = (params) => groupService.list(params)
+export const getGroupById = (id) => groupService.get(id)
+export const createGroup = (payload) => groupService.create(payload)
+export const updateGroup = (id, payload) => groupService.update(id, payload)
+export const updateGroupStatus = (id, status) => groupService.update(id, { status })
+export const deleteGroup = (id) => groupService.delete(id)
+export const getGroupMembers = (id) => api.get(`/groups/${id}/members/`)
+export const addMemberToGroup = (groupId, memberId) => groupService.addMember(groupId, memberId)
+export const removeMemberFromGroup = (groupId, memberId) => groupService.removeMember(groupId, memberId)
+
 export default groupService

@@ -312,7 +312,9 @@ async def add_members_to_group(
 # ---------------------------------------------------------------------------
 
 @router.delete(
-    "/{group_id}/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT
+    "/{group_id}/members/{member_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
 )
 async def remove_member_from_group(
     group_id: uuid.UUID,
